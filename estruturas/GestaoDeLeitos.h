@@ -1,6 +1,3 @@
-//
-// Created by luismacedo on 01/12/2026.
-//
 
 #ifndef REVISAO_P2_FUNC_H
 #define REVISAO_P2_FUNC_H
