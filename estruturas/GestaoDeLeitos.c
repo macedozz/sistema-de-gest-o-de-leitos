@@ -28,19 +28,19 @@ struct Paciente {
 
 Leito *alocarLeito(int n);
 
-void cadastrarLeitos(Leito *leitos, int i);
+void cadastrarLeitos(Leito *leito, int i);
 
-void internarPaciente(Leito *leitos);
+int internarPaciente(Leito *leito, int quantidade, int indexLeito);
 
 int posicao (Leito *leito, int quantidade);
 
 void exibirLeitos(Leito *leito);
 
-char *status_para_texto(enum StatusLeito status);
+const char *status_para_texto(enum StatusLeito status);
 
 void exibirPaciente(Leito *leito) ;
 
-char *status_para_paciente(enum StatusPaciente status);
+const char *status_para_paciente(enum StatusPaciente status);
 
 Paciente *alocarPaciente();
 
@@ -48,15 +48,18 @@ void dar_alta(Leito *leito);
 
 int retornar_id(Leito leito[], int quantidade, int id);
 
+void desalocarPaciente(Leito *leito);
+
 int main() {
 
     Leito *leitos;
 
-    int quantidadeDeLeitos;
+    int quantidadeDeLeitos = 0;
 
-    printf("Informe a quantidade de leito que você deseja cadastrar:\n");
-    scanf("%d", &quantidadeDeLeitos);
-
+    do {
+        printf("Informe a quantidade de leito que você deseja cadastrar:\n");
+        scanf("%d", &quantidadeDeLeitos);
+    }while (quantidadeDeLeitos <= 0);
 
     leitos = alocarLeito(quantidadeDeLeitos);
 
@@ -94,8 +97,10 @@ int main() {
                 int indexLeito = posicao(leitos, quantidadeDeLeitos);
 
                 if (indexLeito != -1) {
-                    internarPaciente(&leitos[indexLeito]);
-                    printf("Paciente internado com sucesso!\n");
+                    if (internarPaciente(leitos, quantidadeDeLeitos, indexLeito)) {
+                        internarPaciente(&leitos[indexLeito], quantidadeDeLeitos, indexLeito);
+                        printf("Paciente internado com sucesso!\n");
+                    }
                 }else {
                     printf("Todos os leitos estão ocupados!\n");
                 }
@@ -139,6 +144,9 @@ int main() {
 
     }while (entrada != 6);
 
+    for (int i=0; i<quantidadeDeLeitos; i++) {
+        desalocarPaciente(&leitos[i]);
+    }
     free(leitos);
 
     return 0;
@@ -166,38 +174,47 @@ Paciente *alocarPaciente() {
     return tmp;
 }
 
-void cadastrarLeitos(Leito *leitos, int id) {
+void cadastrarLeitos(Leito *leito, int id) {
 
-    leitos->numero = id;
+    leito->numero = id;
 
-    leitos->status = LIVRE;
+    leito->status = LIVRE;
 
-    // printf("Status do leito(livre, ocupado):\n");
-    // scanf("%49[^\n]", statusDoLeito);
-    //
-    // if (strcmp(statusDoLeito, "livre") == 0) {
-    //     leitos->status = LIVRE;
-    // } else if (strcmp(statusDoLeito, "ocupado") == 0) {
-    //     leitos->status = OCUPADO;
-    // }
+    leito->paciente = NULL;
+
 
 }
 
 
-void internarPaciente(Leito *leitos) {
+int internarPaciente(Leito *leito, int quantidade, int indexLeito) {
 
-    leitos->paciente = alocarPaciente();
+    int id;
 
-    printf("ID do paciente:\n");
-    scanf(" %d", &leitos->paciente->id);
+    printf("\nID do paciente:\n");
+    scanf(" %d", &id);
 
-    leitos->paciente->status = INTERNADO;
-    leitos->status = OCUPADO;
+    if (retornar_id(leito, quantidade, id) == -1) {
+        printf("\nEsse id informado já existe.\n");
+        return 0;
+    }
+
+    leito[indexLeito].paciente = alocarPaciente();
+    if (leito[indexLeito].paciente == NULL) {
+        printf("\nFalha na alocação.\n");
+        return 0;
+    }
+
+
+    leito[indexLeito].paciente->id = id;
+    leito[indexLeito].paciente->status = INTERNADO;
+    leito[indexLeito].status = OCUPADO;
+
+    return 1;
 }
 
 int posicao(Leito *leito, int quantidade) {
     int i=0;
-    while (leito[i].status != LIVRE && i < quantidade) {
+    while (i < quantidade && leito[i].status != LIVRE) {
         i++;
     }
 
@@ -207,11 +224,12 @@ int posicao(Leito *leito, int quantidade) {
     return -1;
 }
 
-char *status_para_texto(enum StatusLeito status) {
+const char *status_para_texto(enum StatusLeito status) {
 
     switch (status) {
         case LIVRE: return "Livre";
         case OCUPADO: return "Ocupado";
+        default: return "Desconhecido";
     }
 
 }
@@ -222,10 +240,13 @@ void exibirLeitos(Leito *leito) {
     printf("\nStatus: %s\n", status_para_texto(leito->status));
 }
 
-char *status_para_paciente(enum StatusPaciente status) {
+const char *status_para_paciente(enum StatusPaciente status) {
     switch (status) {
+
         case INTERNADO: return "Internado";
         case NAO_INTERNADO: return "Não internado";
+        default: return "Desconhecido";
+
     }
 }
 void exibirPaciente(Leito *leito) {
@@ -245,6 +266,15 @@ int retornar_id(Leito leito[], int quantidade, int id) {
 }
 
 void dar_alta(Leito *leito) {
+
     free(leito->paciente);
     leito->status = LIVRE;
+    leito->paciente = NULL;
+
+}
+
+void desalocarPaciente(Leito *leito) {
+
+    free(leito->paciente);
+
 }
